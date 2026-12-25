@@ -1,0 +1,339 @@
+/* Tokens live on the root so popovers, which render in <body>, get them too. */
+:root,
+.light {
+  --pl-canvas: #f3f3f5;
+  --pl-panel: #ffffff;
+  --pl-raised: #ffffff;
+  --pl-fill: rgb(20 22 40 / 0.045);
+  --pl-fill-strong: rgb(20 22 40 / 0.085);
+  --pl-line: rgb(20 22 40 / 0.09);
+  --pl-text: #17181d;
+  --pl-text-2: #5c5f6b;
+  --pl-text-3: #717482;
+  --pl-solid: #17181d;
+  --pl-on-solid: #ffffff;
+  --pl-warn: #a65300;
+  --pl-danger: #c4312b;
+  --pl-focus: #3f6fe0;
+  --pl-star: rgb(40 45 80 / 0.22);
+  --pl-shadow:
+    0 0 0 1px rgb(20 22 40 / 0.07), 0 1px 2px rgb(20 22 40 / 0.05),
+    0 8px 24px -6px rgb(20 22 40 / 0.12);
+}
+
+.dark {
+  --pl-canvas: #07080c;
+  --pl-panel: #101116;
+  --pl-raised: #191a21;
+  --pl-fill: rgb(255 255 255 / 0.05);
+  --pl-fill-strong: rgb(255 255 255 / 0.1);
+  --pl-line: rgb(255 255 255 / 0.08);
+  --pl-text: #ededf1;
+  --pl-text-2: #a3a5b1;
+  --pl-text-3: #858795;
+  --pl-solid: #ededf1;
+  --pl-on-solid: #101116;
+  --pl-warn: #f0a95b;
+  --pl-danger: #ff7b72;
+  --pl-focus: #86a8ff;
+  --pl-star: rgb(255 255 255 / 0.6);
+  --pl-shadow:
+    0 0 0 1px rgb(255 255 255 / 0.09), 0 1px 2px rgb(0 0 0 / 0.4),
+    0 12px 32px -6px rgb(0 0 0 / 0.55);
+}
+
+.dark .planet-root {
+  color-scheme: dark;
+}
+
+/* Used by the app shell and by every popover. */
+.planet {
+  font-family: var(--font-planet), system-ui, sans-serif;
+  font-size: 13px;
+  line-height: 1.45;
+  letter-spacing: -0.006em;
+  color: var(--pl-text);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.planet button:not(:disabled),
+.planet [role="menuitem"],
+.planet [role="menuitemradio"],
+.planet [role="option"] {
+  cursor: pointer;
+}
+
+.planet input::placeholder,
+.planet textarea::placeholder {
+  color: var(--pl-text-3);
+}
+
+.planet :focus {
+  outline: none;
+}
+
+.planet :is(button, a, [role="button"]):focus-visible {
+  outline: 2px solid var(--pl-focus);
+  outline-offset: 1px;
+}
+
+/* iOS zooms the page when a focused input is smaller than 16px. */
+@media (pointer: coarse) {
+  .planet input:not(.pl-title),
+  .planet textarea {
+    font-size: 16px !important;
+  }
+}
+
+.pl-surface {
+  background: var(--pl-raised);
+  box-shadow: var(--pl-shadow);
+}
+
+/* --- Sky --- */
+
+.pl-sky {
+  background-color: var(--pl-canvas);
+}
+
+.pl-sky::before,
+.pl-sky::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-repeat: repeat;
+}
+
+.pl-sky::before {
+  background-image:
+    radial-gradient(1px 1px at 24px 38px, var(--pl-star), transparent),
+    radial-gradient(1px 1px at 142px 96px, var(--pl-star), transparent),
+    radial-gradient(1.5px 1.5px at 208px 214px, var(--pl-star), transparent),
+    radial-gradient(1px 1px at 72px 246px, var(--pl-star), transparent),
+    radial-gradient(1px 1px at 268px 30px, var(--pl-star), transparent);
+  background-size: 290px 270px;
+  opacity: 0.55;
+}
+
+.pl-sky::after {
+  background-image:
+    radial-gradient(1px 1px at 60px 180px, var(--pl-star), transparent),
+    radial-gradient(1.5px 1.5px at 330px 80px, var(--pl-star), transparent),
+    radial-gradient(1px 1px at 410px 350px, var(--pl-star), transparent),
+    radial-gradient(1px 1px at 190px 300px, var(--pl-star), transparent);
+  background-size: 470px 410px;
+  opacity: 0.9;
+}
+
+/* --- Map --- */
+
+.planet .maplibregl-map {
+  font: inherit;
+}
+
+.planet .maplibregl-canvas:focus-visible {
+  outline: 2px solid var(--pl-focus);
+  outline-offset: -2px;
+}
+
+.planet .maplibregl-ctrl-attrib {
+  background: transparent;
+  color: var(--pl-text-3);
+  font-size: 10px;
+}
+
+.planet .maplibregl-ctrl-attrib a {
+  color: inherit;
+}
+
+/*
+ * The marker is anchored on the dot, so the label hangs off to one side and
+ * can change width without moving the pin.
+ */
+.pl-pin {
+  position: relative;
+  display: block;
+  width: 24px;
+  height: 24px;
+  transition: opacity 160ms ease;
+}
+
+.pl-pin[data-dimmed="true"] {
+  opacity: 0.6;
+}
+
+/* A bigger invisible target than the dot you see. */
+.pl-pin::after {
+  content: "";
+  position: absolute;
+  inset: -8px;
+}
+
+.pl-pin-dot {
+  position: relative;
+  display: grid;
+  width: 24px;
+  height: 24px;
+  place-items: center;
+  border-radius: 999px;
+  box-shadow:
+    0 0 0 2px var(--pl-raised),
+    0 2px 8px rgb(0 0 0 / 0.25);
+  transition: transform 180ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.pl-pin[data-on="true"] .pl-pin-dot {
+  transform: scale(1.12);
+}
+
+.pl-pin-label {
+  position: absolute;
+  top: -3px;
+  display: flex;
+  height: 30px;
+  align-items: center;
+  gap: 6px;
+  border-radius: 999px;
+  background: var(--pl-raised);
+  box-shadow: var(--pl-shadow);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 160ms ease;
+}
+
+.pl-pin[data-side="right"] .pl-pin-label {
+  left: -3px;
+  padding: 0 11px 0 33px;
+}
+
+.pl-pin[data-side="left"] .pl-pin-label {
+  right: -3px;
+  padding: 0 33px 0 11px;
+}
+
+.pl-pin[data-shown="true"] .pl-pin-label {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.pl-pin[data-plain="true"] .pl-pin-label {
+  background: transparent;
+  box-shadow: none;
+  color: var(--pl-text-2);
+  text-shadow:
+    0 0 2px var(--pl-panel),
+    0 0 3px var(--pl-panel),
+    0 0 4px var(--pl-panel),
+    0 0 6px var(--pl-panel);
+}
+
+/* The preview. Keep in step with PREVIEW_WIDTH in pins.tsx. */
+.pl-pin-name {
+  max-width: 120px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: max-width 220ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.pl-pin[data-on="true"] .pl-pin-name {
+  max-width: 280px;
+}
+
+/* --- Motion --- */
+
+@keyframes pl-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+
+@keyframes pl-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@keyframes pl-panel {
+  from {
+    opacity: 0;
+    transform: translateX(-16px);
+  }
+}
+
+@keyframes pl-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* A friend's edit, arriving. */
+@keyframes pl-arrived {
+  from {
+    background-color: color-mix(in srgb, var(--pl-focus) 26%, transparent);
+  }
+}
+
+.pl-arrived {
+  animation: pl-arrived 1800ms ease-out;
+}
+
+.pl-pop {
+  transform-origin: var(
+    --radix-popover-content-transform-origin,
+    var(--radix-dropdown-menu-content-transform-origin, top)
+  );
+  animation: pl-pop 140ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.pl-rise {
+  animation: pl-rise 220ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.pl-panel-in {
+  animation: pl-panel 420ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.pl-fade {
+  animation: pl-fade 200ms ease;
+}
+
+.pl-press {
+  transition:
+    transform 140ms cubic-bezier(0.23, 1, 0.32, 1),
+    background-color 120ms ease,
+    color 120ms ease;
+}
+
+.pl-press:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pl-pop,
+  .pl-rise,
+  .pl-panel-in {
+    animation-name: pl-fade;
+  }
+
+  .pl-pin-dot,
+  .pl-pin-name,
+  .pl-press {
+    transition: none;
+  }
+}
+
+.pl-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--pl-fill-strong) transparent;
+  overscroll-behavior: contain;
+}
+
+.pl-no-scrollbar {
+  scrollbar-width: none;
+}
