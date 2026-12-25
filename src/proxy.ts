@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { applyNegotiationHeaders, preferredType } from "@/lib/accept";
+import { appsRedirect, appsSecurityHeaders, isAppsHost, toAppsRoute } from "@/lib/apps-host";
 import { markdownHeaders, notAcceptableBody } from "@/lib/http";
 import { markdownResponseBody } from "@/lib/markdown";
 import { markdownAlternatePath } from "@/lib/paths";
@@ -35,6 +36,24 @@ function markdownResponse(pathname: string): Response {
 
 export function proxy(req: NextRequest) {
   const pathname = req.nextUrl.pathname;
+  const host = req.headers.get("host");
+
+  // The apps have no markdown twin, so they skip content negotiation below.
+  if (isAppsHost(host)) {
+    const url = req.nextUrl.clone();
+    url.pathname = toAppsRoute(pathname);
+    const res = NextResponse.rewrite(url);
+    const secure = appsSecurityHeaders(process.env.NODE_ENV === "development");
+    for (const [name, value] of Object.entries(secure)) res.headers.set(name, value);
+    return res;
+  }
+
+  const apps = appsRedirect(host, pathname);
+  if (apps) {
+    const url = new URL(apps.pathname, `${req.nextUrl.protocol}//${apps.host}`);
+    url.search = req.nextUrl.search;
+    return NextResponse.redirect(url);
+  }
 
   if (pathname.endsWith(".md")) {
     return markdownResponse(pathname);
