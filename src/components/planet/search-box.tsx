@@ -93,6 +93,8 @@ export function SearchBox({
   const [cursor, setCursor] = useState(0);
   const box = useRef<HTMLDivElement>(null);
   const listId = useId();
+  /** Goes up whenever a search still in flight should no longer be acted on. */
+  const turn = useRef(0);
 
   const { text, time } = withTime ? splitTime(value) : { text: value.trim(), time: undefined };
   const { results, loading, failed } = usePlaceSearch(text, near, regions);
@@ -105,6 +107,7 @@ export function SearchBox({
 
   const choose = (row: Row | undefined) => {
     if (!row) return;
+    turn.current++;
     if (row.kind === "free") onFree?.(text, time);
     else onPick(row.place, time);
     setValue(keepOpen ? "" : row.kind === "free" ? text : row.place.name);
@@ -115,7 +118,9 @@ export function SearchBox({
   /** Enter pressed before results arrived: wait for them, take the best one. */
   const chooseFirst = async () => {
     if (text.length < 2) return;
+    const mine = ++turn.current;
     const found = await searchPlaces(text, { near, regions }).catch(() => []);
+    if (turn.current !== mine || !box.current) return;
     choose(found[0] ? { kind: "place", place: found[0] } : free[0]);
   };
 
@@ -196,11 +201,13 @@ export function SearchBox({
           if (initial) event.target.select();
         }}
         onBlur={() => {
+          turn.current++;
           if (inline) return;
           setOpen(false);
           if (!value.trim()) onLeave?.();
         }}
         onChange={(event) => {
+          turn.current++;
           setValue(event.target.value);
           setCursor(0);
           setOpen(true);
@@ -221,6 +228,7 @@ export function SearchBox({
             // The first press clears the field. An empty field lets Escape through.
             if (!value) return event.currentTarget.blur();
             event.stopPropagation();
+            turn.current++;
             setValue("");
           }
         }}

@@ -31,11 +31,19 @@ create table if not exists planet_usage (
   primary key (day, visitor)
 );
 
+-- Links that were turned off, so nobody who kept one can bring it back.
+create table if not exists planet_ended (
+  id text primary key,
+  ended_on date not null default current_date
+);
+
 -- False when this would go over a daily limit; otherwise counts it.
 create or replace function planet_charge(p_visitor text, p_links integer, p_bytes bigint)
 returns boolean
 language plpgsql as $$
 begin
+  -- One at a time, so requests sent together can't all see the same total.
+  perform pg_advisory_xact_lock(hashtext('planet_charge'));
   if exists (
     select 1 from planet_usage u
     where u.day = current_date and (
@@ -93,7 +101,9 @@ declare
 begin
   select * into t from planet_trips where id = p_id for update;
 
-  if t.id is null and p_version > 0 then
+  if t.id is null and (
+    p_version > 0 or exists (select 1 from planet_ended e where e.id = p_id)
+  ) then
     return query select 'missing', null::integer, null::jsonb;
     return;
   end if;
@@ -151,7 +161,11 @@ returns boolean
 language plpgsql as $$
 begin
   delete from planet_trips where id = p_id and owner_hash = p_owner_hash;
-  return found;
+  if not found then
+    return false;
+  end if;
+  insert into planet_ended (id) values (p_id) on conflict do nothing;
+  return true;
 end;
 $$;
 
@@ -161,6 +175,7 @@ $$;
 -- function unless told otherwise.
 alter table planet_trips enable row level security;
 alter table planet_usage enable row level security;
+alter table planet_ended enable row level security;
 do $$
 declare
   r text;
@@ -170,7 +185,7 @@ begin
     select quote_ident(rolname) from pg_roles
     where rolname in ('anonymous', 'authenticated', 'anon')
   loop
-    execute 'revoke all on planet_trips, planet_usage from ' || r;
+    execute 'revoke all on planet_trips, planet_usage, planet_ended from ' || r;
     execute 'revoke all on function
       planet_charge(text, integer, bigint),
       planet_load(text, integer, text),

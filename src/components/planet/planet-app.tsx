@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { findNearby, type NearbyId, type SearchResult } from "@/lib/planet/geo";
 import { useRequestRoutes, useRoutes } from "@/lib/planet/routes";
 import { dayLegs } from "@/lib/planet/schedule";
-import { currentPlans, plans, usePlans } from "@/lib/planet/store";
+import { currentPlans, plans, usePlans, type Edit } from "@/lib/planet/store";
 import { joinTrip, startSync, useSyncSignals } from "@/lib/planet/sync";
 import type { Day, LatLon, Stop, Trip } from "@/lib/planet/types";
 import { ExploreBar, MapControls, PlaceCard, type Nearby } from "./explore";
@@ -23,7 +23,8 @@ const placesIn = (days: Day[]) =>
 const NO_DAYS: Day[] = [];
 const NO_SPOTS: SearchResult[] = [];
 
-type Toast = { message: string; canUndo: boolean };
+/** `edit` is what its Undo button takes back, whatever has happened since. */
+type Toast = { message: string; edit?: Edit };
 
 const findShared = (shareId: string) =>
   currentPlans().trips.find((trip) => trip.share?.id === shareId);
@@ -170,7 +171,6 @@ export function PlanetApp({ sharedId }: { sharedId?: string }) {
       startSync((name) =>
         setToast({
           message: `The link to ${name} was turned off. You still have your copy.`,
-          canUndo: false,
         }),
       ),
     [],
@@ -382,7 +382,7 @@ export function PlanetApp({ sharedId }: { sharedId?: string }) {
               }}
               onDeleted={(message) => {
                 resetView();
-                setToast({ message, canUndo: true });
+                setToast({ message, edit: plans.lastEdit() });
               }}
             />
             <div className="pl-scroll min-h-0 flex-1 overflow-y-auto px-2 pb-4 max-md:pb-24">
@@ -404,7 +404,7 @@ export function PlanetApp({ sharedId }: { sharedId?: string }) {
                 onDeleted={(message) => {
                   setHoveredId(null);
                   setOpenStopId(null);
-                  setToast({ message, canUndo: true });
+                  setToast({ message, edit: plans.lastEdit() });
                 }}
                 onAddStop={addStop}
                 onLocated={(place) => map.current?.reveal(place)}
@@ -482,10 +482,13 @@ export function PlanetApp({ sharedId }: { sharedId?: string }) {
             className="pl-surface pl-rise pointer-events-auto flex min-h-10 max-w-full items-center gap-1 rounded-xl py-1.5 pr-1.5 pl-3.5"
           >
             <span className="min-w-0 pr-2">{toast.message}</span>
-            {toast.canUndo && (
+            {toast.edit && (
               <button
                 type="button"
-                onClick={undo}
+                onClick={() => {
+                  plans.undo(toast.edit);
+                  setToast(null);
+                }}
                 className="h-7 shrink-0 rounded-lg px-2.5 font-medium hover:bg-(--pl-fill)"
               >
                 Undo

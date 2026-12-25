@@ -23,7 +23,7 @@ async function load(n: number, known: number | null = null, who = "ann") {
 
 beforeEach(async () => {
   await db.exec(schema);
-  await db.exec("truncate planet_trips, planet_usage");
+  await db.exec("truncate planet_trips, planet_usage, planet_ended");
 });
 
 describe("shared trips in Postgres", () => {
@@ -54,6 +54,8 @@ describe("shared trips in Postgres", () => {
     expect(await remove("someone else")).toBe(false);
     expect(await remove("owner")).toBe(true);
     expect(await load(1)).toMatchObject({ status: "missing" });
+    // Someone who kept the link can't turn it back on.
+    expect(await save(1, 0, "ben")).toMatchObject({ status: "missing" });
   });
 
   it("summarises a trip for link previews", async () => {
@@ -123,6 +125,7 @@ describe("shared trips in Postgres", () => {
       for (const query of [
         "select * from planet_trips",
         "select * from planet_usage",
+        "select * from planet_ended",
         `select * from planet_load('${idOf(1)}', null, 'x')`,
         `select planet_delete('${idOf(1)}', 'owner')`,
         `select * from planet_preview('${idOf(1)}')`,

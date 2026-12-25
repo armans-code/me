@@ -15,8 +15,10 @@ function read(): Plans {
   }
 }
 
+export type Edit = { before: Plans; after: Plans };
+
 let state: Plans | null = null;
-let past: { before: Plans; after: Plans }[] = [];
+let past: Edit[] = [];
 const listeners = new Set<() => void>();
 
 export function currentPlans(): Plans {
@@ -158,10 +160,13 @@ export const plans = {
   nudgeStop(id: string, by: 1 | -1) {
     editDays((days) => nudge(days, id, by));
   },
-  undo(): boolean {
-    const previous = past.at(-1);
-    if (!previous) return false;
-    past = past.slice(0, -1);
+  lastEdit(): Edit | undefined {
+    return past.at(-1);
+  },
+  /** Takes back one edit, the latest unless told which. Later ones stay. */
+  undo(previous: Edit | undefined = past.at(-1)): boolean {
+    if (!previous || !past.includes(previous)) return false;
+    past = past.filter((edit) => edit !== previous);
     const now = currentPlans();
     set(
       now === previous.after

@@ -207,7 +207,12 @@ export async function findNearby(
   bounds: Bounds,
   signal: AbortSignal,
 ): Promise<SearchResult[]> {
-  const [west, south, east, north] = bounds.map((value) => value.toFixed(3));
+  // The map can count past 180° when it's turned a long way. Overpass can't, but
+  // it does accept a west greater than the east for a box across the date line.
+  const wrap = (lon: number) => ((((lon + 180) % 360) + 360) % 360) - 180;
+  const [west, south, east, north] = [
+    wrap(bounds[0]), bounds[1], wrap(bounds[2]), bounds[3],
+  ].map((value) => value.toFixed(3));
   const box = `(${south},${west},${north},${east})`;
   const key = category + box;
   const cached = nearbyCache.get(key);
